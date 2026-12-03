@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ee-frota-v6';
+const CACHE_NAME = 'ee-frota-v7';
 const ASSETS = [
   './',
   './index.html',

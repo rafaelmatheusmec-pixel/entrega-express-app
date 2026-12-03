@@ -979,6 +979,9 @@
           <label for="loginPassword">Senha</label>
           <input type="password" id="loginPassword" placeholder="Digite sua senha" required autocomplete="current-password" />
         </div>
+        <div style="text-align:right; margin-bottom:12px;">
+          <button type="button" onclick="openResetPasswordModal()" style="background:none; border:none; color:var(--primary); font-size:0.8rem; font-weight:600; cursor:pointer; text-decoration:underline;">Esqueci ou quero redefinir minha senha</button>
+        </div>
         <button type="submit" class="btn btn-primary">Entrar como Gestor</button>
       </form>
 
@@ -1484,7 +1487,14 @@
           <p style="font-size: 0.85rem; margin-bottom: 5px;"><strong>Nome / Veículo:</strong> <span id="accUser">--</span></p>
           <p style="font-size: 0.85rem; margin-bottom: 5px;"><strong>Login:</strong> <span id="accLogin">--</span></p>
           <p style="font-size: 0.85rem; margin-bottom: 14px;"><strong>Perfil:</strong> <span id="accRole">--</span></p>
-          <button type="button" class="btn btn-danger" onclick="logout()">
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px;">
+            <button type="button" class="btn btn-ghost" onclick="openChangeOwnPasswordModal()">Alterar Minha Senha</button>
+            <button type="button" class="btn btn-danger" onclick="logout()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+              <span>Sair</span>
+            </button>
+          </div>
+          <button type="button" style="display:none;" onclick="logout()">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
             <span>Sair do Usuário / Trocar Conta</span>
           </button>
@@ -1588,6 +1598,60 @@
         <span>Sair</span>
       </button>
     </nav>
+  </div>
+
+  <!-- MODAL: REDEFINIR SENHA NA TELA DE LOGIN -->
+  <div id="resetPasswordModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="card-header">
+        <div class="card-title">Redefinir Senha de Acesso</div>
+        <button type="button" class="btn-danger-xs" onclick="closeResetPasswordModal()">Fechar</button>
+      </div>
+      <p style="font-size:0.8rem; color:var(--text-secondary); margin-bottom:12px;">
+        Para segurança dos dados financeiros, informe o <strong>Código da Empresa</strong>, o <strong>Usuário</strong> e a <strong>Senha Atual</strong> (ou o <strong>PIN Mestre de Recuperação</strong> definido no cadastro).
+      </p>
+      <div id="resetPwdError" class="auth-error"></div>
+      <form onsubmit="handleResetPassword(event)">
+        <div class="form-group">
+          <label for="rstCompany">Código da Empresa</label>
+          <input type="text" id="rstCompany" placeholder="Ex: ENTREGA-EXPRESS" required />
+        </div>
+        <div class="form-group">
+          <label for="rstUsername">Usuário (Login)</label>
+          <input type="text" id="rstUsername" placeholder="Ex: rafael" required />
+        </div>
+        <div class="form-group">
+          <label for="rstSecret">Senha Atual ou Código da Empresa (Validação)</label>
+          <input type="password" id="rstSecret" placeholder="Digite sua senha atual ou código de segurança" required />
+        </div>
+        <div class="form-group">
+          <label for="rstNewPass">Nova Senha (mín. 4 dígitos)</label>
+          <input type="password" id="rstNewPass" minlength="4" placeholder="Digite a nova senha" required />
+        </div>
+        <button type="submit" class="btn btn-primary">Salvar Nova Senha</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ALTERAR SENHA LOGADO (ABA CONTA) -->
+  <div id="changeOwnPasswordModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="card-header">
+        <div class="card-title">Alterar Minha Senha</div>
+        <button type="button" class="btn-danger-xs" onclick="closeChangeOwnPasswordModal()">Fechar</button>
+      </div>
+      <form onsubmit="handleChangeOwnPassword(event)">
+        <div class="form-group">
+          <label for="ownNewPass">Nova Senha (mín. 4 dígitos)</label>
+          <input type="password" id="ownNewPass" minlength="4" placeholder="Digite a nova senha" required />
+        </div>
+        <div class="form-group">
+          <label for="ownConfirmPass">Confirmar Nova Senha</label>
+          <input type="password" id="ownConfirmPass" minlength="4" placeholder="Repita a nova senha" required />
+        </div>
+        <button type="submit" class="btn btn-success">Atualizar Senha</button>
+      </form>
+    </div>
   </div>
 
   <!-- MODAL DE EDIÇÃO DA ROTA (EXCLUSIVO GESTOR) -->
@@ -1974,6 +2038,119 @@
       }
     }
 
+    /* Redefinição e Alteração de Senha */
+    function openResetPasswordModal() {
+      document.getElementById('resetPwdError').style.display = 'none';
+      document.getElementById('rstCompany').value = document.getElementById('loginCompany').value || '';
+      document.getElementById('rstUsername').value = document.getElementById('loginUsername').value || '';
+      document.getElementById('rstSecret').value = '';
+      document.getElementById('rstNewPass').value = '';
+      document.getElementById('resetPasswordModal').classList.add('open');
+    }
+
+    function closeResetPasswordModal() {
+      document.getElementById('resetPasswordModal').classList.remove('open');
+    }
+
+    async function handleResetPassword(e) {
+      e.preventDefault();
+      const errEl = document.getElementById('resetPwdError');
+      errEl.style.display = 'none';
+
+      const companyCode = normalizeCode(document.getElementById('rstCompany').value);
+      const username = normalizeUser(document.getElementById('rstUsername').value);
+      const secret = document.getElementById('rstSecret').value.trim();
+      const newPass = document.getElementById('rstNewPass').value.trim();
+
+      if (newPass.length < 4) {
+        errEl.textContent = 'A nova senha deve ter no mínimo 4 caracteres.';
+        errEl.style.display = 'block';
+        return;
+      }
+
+      const endpoint = getFirebaseEndpointForCode(companyCode);
+      if (endpoint) {
+        try {
+          const res = await fetch(endpoint);
+          if (res.ok) {
+            const cloud = await res.json();
+            if (cloud && Array.isArray(cloud.users)) {
+              const local = loadCompanyDB(companyCode);
+              const merged = mergeDatabases(local, cloud);
+              saveCompanyDB(companyCode, merged, false);
+            }
+          }
+        } catch {}
+      }
+
+      const db = loadCompanyDB(companyCode);
+      const user = db.users.find(u => u.username === username);
+      if (!user) {
+        errEl.textContent = 'Usuário não encontrado neste Código de Empresa.';
+        errEl.style.display = 'block';
+        return;
+      }
+
+      const validSecret = (user.password && secret === user.password) || (normalizeCode(secret) === companyCode);
+      if (!validSecret) {
+        errEl.textContent = 'Validação incorreta. Informe a senha atual ou o Código da Empresa exato.';
+        errEl.style.display = 'block';
+        return;
+      }
+
+      user.password = newPass;
+      saveCompanyDB(companyCode, db, true);
+      closeResetPasswordModal();
+      document.getElementById('loginCompany').value = companyCode;
+      document.getElementById('loginUsername').value = username;
+      document.getElementById('loginPassword').value = newPass;
+      showToast('Senha redefinida com sucesso!');
+    }
+
+    function openChangeOwnPasswordModal() {
+      document.getElementById('ownNewPass').value = '';
+      document.getElementById('ownConfirmPass').value = '';
+      document.getElementById('changeOwnPasswordModal').classList.add('open');
+    }
+
+    function closeChangeOwnPasswordModal() {
+      document.getElementById('changeOwnPasswordModal').classList.remove('open');
+    }
+
+    function handleChangeOwnPassword(e) {
+      e.preventDefault();
+      const s = getSession();
+      if (!s) return;
+      const p1 = document.getElementById('ownNewPass').value.trim();
+      const p2 = document.getElementById('ownConfirmPass').value.trim();
+      if (p1.length < 4 || p1 !== p2) {
+        alert('As senhas devem coincidir e ter no mínimo 4 caracteres.');
+        return;
+      }
+      const db = loadCompanyDB(s.companyCode);
+      const user = db.users.find(u => u.username === s.username);
+      if (user) {
+        user.password = p1;
+        saveCompanyDB(s.companyCode, db, true);
+      }
+      closeChangeOwnPasswordModal();
+      showToast('Sua senha foi alterada!');
+    }
+
+    function managerResetMemberPassword(userId) {
+      const s = getSession();
+      if (!s || s.role !== 'gestor') return;
+      const db = loadCompanyDB(s.companyCode);
+      const user = db.users.find(u => u.id === userId);
+      if (!user) return;
+      const nova = prompt(`Digite a nova senha para "${user.displayName}" (mín. 4 dígitos):`);
+      if (!nova || nova.trim().length < 4) return;
+      user.password = nova.trim();
+      saveCompanyDB(s.companyCode, db, true);
+      renderTeamList();
+      showToast(`Senha de ${user.displayName} redefinida!`);
+    }
+
     /* Gerenciamento de Equipe pelo Gestor */
     function addTeamMember(e) {
       e.preventDefault();
@@ -2036,11 +2213,14 @@
             </h4>
             <p>Login: <strong>${u.username}</strong> · Senha: <strong>${u.password}</strong></p>
           </div>
-          ${u.username !== s.username ? `
-            <button type="button" class="${u.active === false ? 'btn-edit-xs' : 'btn-danger-xs'}" onclick="toggleUserStatus(${u.id})">
-              ${u.active === false ? 'Ativar' : 'Bloquear'}
-            </button>
-          ` : '<span class="tag tag-green">Você</span>'}
+          <div style="display:flex; flex-direction:column; gap:5px; align-items:flex-end;">
+            <button type="button" class="btn-edit-xs" onclick="managerResetMemberPassword(${u.id})">Redefinir Senha</button>
+            ${u.username !== s.username ? `
+              <button type="button" class="${u.active === false ? 'btn-edit-xs' : 'btn-danger-xs'}" onclick="toggleUserStatus(${u.id})">
+                ${u.active === false ? 'Ativar' : 'Bloquear'}
+              </button>
+            ` : '<span class="tag tag-green">Você</span>'}
+          </div>
         </div>
       `).join('');
     }
