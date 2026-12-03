@@ -926,7 +926,7 @@
 </head>
 <body>
 
-  <!-- TELA DE AUTENTICAÇÃO (LOGIN E CADASTRO DE GESTOR) -->
+  <!-- TELA DE AUTENTICAÇÃO (GESTOR E MOTORISTA) -->
   <div id="authScreen" class="auth-screen">
     <div class="auth-card">
       <div class="auth-header">
@@ -934,34 +934,55 @@
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>
         </div>
         <h2>Entrega<span>Express</span></h2>
-        <p>Acesso autenticado para Gestor e Motoristas</p>
+        <p>Selecione seu perfil de acesso para entrar</p>
       </div>
 
-      <div class="auth-tabs">
-        <button type="button" class="auth-tab-btn active" id="tabBtnLogin" onclick="switchAuthMode('login')">Entrar com Conta</button>
-        <button type="button" class="auth-tab-btn" id="tabBtnRegister" onclick="switchAuthMode('register')">Criar Conta Gestor</button>
+      <div class="auth-tabs" style="grid-template-columns: 1fr 1fr 1fr; gap: 3px;">
+        <button type="button" class="auth-tab-btn active" id="tabBtnDriver" onclick="switchAuthMode('driver')">Motorista</button>
+        <button type="button" class="auth-tab-btn" id="tabBtnLogin" onclick="switchAuthMode('login')">Gestor</button>
+        <button type="button" class="auth-tab-btn" id="tabBtnRegister" onclick="switchAuthMode('register')">Novo Gestor</button>
       </div>
 
       <div id="authError" class="auth-error"></div>
 
-      <!-- FORMULÁRIO DE LOGIN -->
-      <form id="loginForm" onsubmit="handleLogin(event)">
+      <!-- FORMULÁRIO 1: ENTRAR COMO MOTORISTA -->
+      <form id="driverForm" onsubmit="handleDriverLogin(event)">
+        <div class="form-group">
+          <label for="drvCompany">Código da Empresa</label>
+          <input type="text" id="drvCompany" placeholder="Ex: ENTREGA-EXPRESS" required />
+        </div>
+        <div class="form-group">
+          <label for="drvName">Nome ou Veículo do Motorista</label>
+          <input type="text" id="drvName" placeholder="Ex: Carlos - Partner 2" required />
+        </div>
+        <div class="form-group">
+          <label for="drvPassword">Senha do Motorista <span style="font-weight:400; color:var(--text-muted);">(se cadastrada pelo Gestor)</span></label>
+          <input type="password" id="drvPassword" placeholder="Opcional se acesso livre" />
+        </div>
+        <button type="submit" class="btn btn-info">Entrar como Motorista</button>
+        <p style="font-size:0.75rem; color:var(--text-muted); margin-top:10px;">
+          O perfil <strong>Motorista</strong> registra rotas, pacotes, abastecimentos e despesas, sem acesso aos relatórios financeiros.
+        </p>
+      </form>
+
+      <!-- FORMULÁRIO 2: ENTRAR COMO GESTOR -->
+      <form id="loginForm" style="display:none;" onsubmit="handleLogin(event)">
         <div class="form-group">
           <label for="loginCompany">Código da Empresa</label>
           <input type="text" id="loginCompany" placeholder="Ex: ENTREGA-EXPRESS" required />
         </div>
         <div class="form-group">
-          <label for="loginUsername">Usuário (Login)</label>
-          <input type="text" id="loginUsername" placeholder="Ex: rafael ou carlos" required autocomplete="username" />
+          <label for="loginUsername">Usuário (Login do Gestor)</label>
+          <input type="text" id="loginUsername" placeholder="Ex: rafael" required autocomplete="username" />
         </div>
         <div class="form-group">
           <label for="loginPassword">Senha</label>
           <input type="password" id="loginPassword" placeholder="Digite sua senha" required autocomplete="current-password" />
         </div>
-        <button type="submit" class="btn btn-primary">Entrar no Sistema</button>
+        <button type="submit" class="btn btn-primary">Entrar como Gestor</button>
       </form>
 
-      <!-- FORMULÁRIO DE CADASTRO INICIAL DO GESTOR -->
+      <!-- FORMULÁRIO 3: CADASTRO INICIAL DO GESTOR -->
       <form id="registerForm" style="display:none;" onsubmit="handleRegisterManager(event)">
         <div class="form-group">
           <label for="regCompany">Código da Empresa (Identificador Único)</label>
@@ -982,14 +1003,11 @@
           </div>
         </div>
         <button type="submit" class="btn btn-success">Criar Conta Gestor e Entrar</button>
-        <p style="font-size:0.75rem; color:var(--text-muted); margin-top:10px;">
-          Após entrar como Gestor, você poderá cadastrar o login e a senha dos seus motoristas na aba <strong>Conta</strong>.
-        </p>
       </form>
 
       <!-- ATALHO RÁPIDO PARA CONTAS JÁ USADAS NESTE APARELHO -->
       <div id="savedAccountsContainer" class="saved-accounts-box" style="display:none;">
-        <div class="saved-accounts-title">Contas salvas neste aparelho (clique para preencher)</div>
+        <div class="saved-accounts-title">Contas salvas neste aparelho (clique para entrar)</div>
         <div id="savedAccountsList"></div>
       </div>
     </div>
@@ -1676,7 +1694,7 @@
         }
         box.style.display = 'block';
         target.innerHTML = list.map(acc => `
-          <button type="button" class="saved-account-chip" onclick="prefillLogin('${acc.companyCode}', '${acc.username}')">
+          <button type="button" class="saved-account-chip" onclick="prefillLogin('${acc.companyCode}', '${acc.role === 'motorista' ? acc.displayName : acc.username}', '${acc.role}')">
             <div>
               <div style="font-size:0.84rem; font-weight:700;">${acc.displayName}</div>
               <div style="font-size:0.73rem; color:var(--text-secondary);">${acc.companyCode} · Login: ${acc.username}</div>
@@ -1687,12 +1705,20 @@
       } catch {}
     }
 
-    function prefillLogin(companyCode, username) {
-      switchAuthMode('login');
-      document.getElementById('loginCompany').value = companyCode;
-      document.getElementById('loginUsername').value = username;
-      document.getElementById('loginPassword').value = '';
-      document.getElementById('loginPassword').focus();
+    function prefillLogin(companyCode, username, role) {
+      if (role === 'motorista') {
+        switchAuthMode('driver');
+        document.getElementById('drvCompany').value = companyCode;
+        document.getElementById('drvName').value = username;
+        document.getElementById('drvPassword').value = '';
+        document.getElementById('drvPassword').focus();
+      } else {
+        switchAuthMode('login');
+        document.getElementById('loginCompany').value = companyCode;
+        document.getElementById('loginUsername').value = username;
+        document.getElementById('loginPassword').value = '';
+        document.getElementById('loginPassword').focus();
+      }
     }
 
     function getDBKey(companyCode) {
@@ -1752,17 +1778,96 @@
     /* Autenticação */
     function switchAuthMode(mode) {
       document.getElementById('authError').style.display = 'none';
-      const isLogin = mode === 'login';
-      document.getElementById('tabBtnLogin').classList.toggle('active', isLogin);
-      document.getElementById('tabBtnRegister').classList.toggle('active', !isLogin);
-      document.getElementById('loginForm').style.display = isLogin ? 'block' : 'none';
-      document.getElementById('registerForm').style.display = !isLogin ? 'block' : 'none';
+      document.getElementById('tabBtnDriver').classList.toggle('active', mode === 'driver');
+      document.getElementById('tabBtnLogin').classList.toggle('active', mode === 'login');
+      document.getElementById('tabBtnRegister').classList.toggle('active', mode === 'register');
+      document.getElementById('driverForm').style.display = mode === 'driver' ? 'block' : 'none';
+      document.getElementById('loginForm').style.display = mode === 'login' ? 'block' : 'none';
+      document.getElementById('registerForm').style.display = mode === 'register' ? 'block' : 'none';
     }
 
     function showAuthError(msg) {
       const el = document.getElementById('authError');
       el.textContent = msg;
       el.style.display = 'block';
+    }
+
+    async function handleDriverLogin(e) {
+      e.preventDefault();
+      const companyCode = normalizeCode(document.getElementById('drvCompany').value);
+      const rawInput = document.getElementById('drvName').value.trim();
+      const username = normalizeUser(rawInput);
+      const password = document.getElementById('drvPassword').value.trim();
+
+      if (!companyCode || !username) {
+        showAuthError('Informe o Código da Empresa e o Nome do Motorista.');
+        return;
+      }
+
+      const endpoint = getFirebaseEndpointForCode(companyCode);
+      if (endpoint) {
+        try {
+          const res = await fetch(endpoint);
+          if (res.ok) {
+            const cloud = await res.json();
+            if (cloud && Array.isArray(cloud.users)) {
+              const local = loadCompanyDB(companyCode);
+              const merged = mergeDatabases(local, cloud);
+              saveCompanyDB(companyCode, merged, false);
+            }
+          }
+        } catch {}
+      }
+
+      const db = loadCompanyDB(companyCode);
+      const existing = db.users.find(u => u.username === username || normalizeUser(u.displayName) === username);
+
+      if (existing) {
+        if (existing.role === 'gestor') {
+          showAuthError('Este usuário pertence a um Gestor. Use a aba "Gestor" e informe a senha.');
+          return;
+        }
+        if (existing.active === false) {
+          showAuthError('Este motorista foi bloqueado pelo Gestor.');
+          return;
+        }
+        if (existing.password && existing.password !== password) {
+          showAuthError('Senha incorreta para este motorista.');
+          return;
+        }
+        const sessionObj = {
+          companyCode,
+          username: existing.username,
+          displayName: existing.displayName,
+          role: 'motorista'
+        };
+        localStorage.setItem(SESSION_KEY, JSON.stringify(sessionObj));
+        saveRecentAccount(sessionObj);
+        initApp();
+        return;
+      }
+
+      // Cria perfil operacional de motorista automaticamente (sem acesso financeiro)
+      const newDriver = {
+        id: Date.now(),
+        username,
+        password: password || '',
+        displayName: rawInput,
+        role: 'motorista',
+        active: true
+      };
+      db.users.push(newDriver);
+      saveCompanyDB(companyCode, db, true);
+
+      const sessionObj = {
+        companyCode,
+        username: newDriver.username,
+        displayName: newDriver.displayName,
+        role: 'motorista'
+      };
+      localStorage.setItem(SESSION_KEY, JSON.stringify(sessionObj));
+      saveRecentAccount(sessionObj);
+      initApp();
     }
 
     function handleRegisterManager(e) {
@@ -1779,7 +1884,7 @@
 
       const db = loadCompanyDB(companyCode);
       if (db.users.some(u => u.username === username)) {
-        showAuthError('Este login já existe nesta empresa. Entre na aba "Entrar com Conta".');
+        showAuthError('Este login já existe nesta empresa. Entre na aba "Gestor".');
         return;
       }
 
@@ -1853,13 +1958,20 @@
       localStorage.removeItem(SESSION_KEY);
       document.getElementById('appShell').style.display = 'none';
       document.getElementById('authScreen').style.display = 'flex';
-      switchAuthMode('login');
       renderSavedAccounts();
-      if (current) {
+      if (current && current.role === 'motorista') {
+        switchAuthMode('driver');
+        document.getElementById('drvCompany').value = current.companyCode;
+        document.getElementById('drvName').value = current.displayName;
+        document.getElementById('drvPassword').value = '';
+      } else if (current) {
+        switchAuthMode('login');
         document.getElementById('loginCompany').value = current.companyCode;
         document.getElementById('loginUsername').value = current.username;
+        document.getElementById('loginPassword').value = '';
+      } else {
+        switchAuthMode('driver');
       }
-      document.getElementById('loginPassword').value = '';
     }
 
     /* Gerenciamento de Equipe pelo Gestor */
