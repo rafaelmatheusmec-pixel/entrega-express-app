@@ -915,6 +915,60 @@
       margin-bottom: 14px;
     }
 
+    /* Receipt Photo UI */
+    .receipt-box {
+      background: var(--bg);
+      border: 1px dashed var(--border-strong);
+      border-radius: 11px;
+      padding: 11px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .receipt-btn-label {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 9px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin: 0;
+    }
+
+    .receipt-preview-wrap {
+      display: none;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .receipt-thumb {
+      width: 44px;
+      height: 44px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      cursor: pointer;
+    }
+
+    .btn-receipt-xs {
+      background: var(--success-soft);
+      color: var(--success);
+      border: 1px solid rgba(16, 185, 129, 0.28);
+      padding: 5px 9px;
+      border-radius: 8px;
+      font-size: 0.73rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
     @media print {
       body { background: #fff; color: #000; padding-bottom: 0; }
       header, nav.bottom-nav, .no-print { display: none !important; }
@@ -959,6 +1013,9 @@
           <label for="drvPassword">Senha do Motorista <span style="font-weight:400; color:var(--text-muted);">(se cadastrada pelo Gestor)</span></label>
           <input type="password" id="drvPassword" placeholder="Opcional se acesso livre" />
         </div>
+        <div style="text-align:right; margin-bottom:12px;">
+          <button type="button" onclick="openResetPasswordModal('motorista')" style="background:none; border:none; color:var(--primary); font-size:0.8rem; font-weight:600; cursor:pointer; text-decoration:underline;">Esqueci a senha</button>
+        </div>
         <button type="submit" class="btn btn-info">Entrar como Motorista</button>
         <p style="font-size:0.75rem; color:var(--text-muted); margin-top:10px;">
           O perfil <strong>Motorista</strong> registra rotas, pacotes, abastecimentos e despesas, sem acesso aos relatórios financeiros.
@@ -980,7 +1037,7 @@
           <input type="password" id="loginPassword" placeholder="Digite sua senha" required autocomplete="current-password" />
         </div>
         <div style="text-align:right; margin-bottom:12px;">
-          <button type="button" onclick="openResetPasswordModal()" style="background:none; border:none; color:var(--primary); font-size:0.8rem; font-weight:600; cursor:pointer; text-decoration:underline;">Esqueci ou quero redefinir minha senha</button>
+          <button type="button" onclick="openResetPasswordModal('gestor')" style="background:none; border:none; color:var(--primary); font-size:0.8rem; font-weight:600; cursor:pointer; text-decoration:underline;">Esqueci a senha</button>
         </div>
         <button type="submit" class="btn btn-primary">Entrar como Gestor</button>
       </form>
@@ -1004,6 +1061,10 @@
             <label for="regPassword">Senha</label>
             <input type="password" id="regPassword" minlength="4" placeholder="Mín. 4 dígitos" required />
           </div>
+        </div>
+        <div class="form-group">
+          <label for="regRecoveryKey">Palavra-Chave de Recuperação (caso esqueça a senha)</label>
+          <input type="text" id="regRecoveryKey" placeholder="Ex: Partner2020 ou nome de segurança" required />
         </div>
         <button type="submit" class="btn btn-success">Criar Conta Gestor e Entrar</button>
       </form>
@@ -1259,6 +1320,18 @@
               </div>
             </div>
 
+            <div class="form-group">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px; gap:8px;">
+                <label for="routeTollReimb" style="margin-bottom:0;">Pedágio Pago pela Shopee (R$) <span style="font-weight:400; color:var(--text-muted);">(reembolso)</span></label>
+                <div style="display:flex; gap:6px;">
+                  <button type="button" class="btn-edit-xs" onclick="saveTollPreset()" title="Fixar este valor para as próximas rotas">Fixar Padrão</button>
+                  <button type="button" class="btn-danger-xs" onclick="clearRouteToll()" title="Zerar pedágio nesta rota">Sem Pedágio (0)</button>
+                </div>
+              </div>
+              <input type="number" id="routeTollReimb" step="0.01" min="0" value="0.00" placeholder="Ex: 14.80" oninput="updateRoutePreview()" />
+              <div id="tollPresetHint" style="font-size:0.72rem; color:var(--text-muted); margin-top:4px;">Nenhum valor pré-fixado. Clique em "Fixar Padrão" para preencher automaticamente nas próximas rotas.</div>
+            </div>
+
             <!-- CAMPOS EXCLUSIVOS DO GESTOR -->
             <div id="gestorRouteFields">
               <div class="form-row">
@@ -1314,10 +1387,10 @@
               <div class="form-group">
                 <label for="expCategory">Categoria</label>
                 <select id="expCategory">
-                  <option value="Pedágio">Pedágio</option>
                   <option value="Alimentação / Água">Alimentação / Água</option>
                   <option value="Estacionamento">Estacionamento</option>
                   <option value="Lavagem / Limpeza">Lavagem / Limpeza</option>
+                  <option value="Pedágio Extra (Não reembolsado)">Pedágio Extra (Não reembolsado)</option>
                   <option value="Outros Gastos">Outros Gastos</option>
                 </select>
               </div>
@@ -1374,8 +1447,8 @@
                 </select>
               </div>
               <div class="form-group">
-                <label for="fuelOdometer">Odômetro Atual (km)</label>
-                <input type="number" id="fuelOdometer" step="0.1" min="0" placeholder="Ex: 84520" required oninput="updateFuelPreview('odo')" />
+                <label for="fuelOdometer">Hodômetro Atual (km) <span style="font-weight:400; color:var(--text-muted);">(opcional)</span></label>
+                <input type="number" id="fuelOdometer" step="0.1" min="0" placeholder="Opcional (Ex: 84520)" oninput="updateFuelPreview('odo')" />
               </div>
             </div>
 
@@ -1393,6 +1466,21 @@
             <div class="form-group">
               <label for="fuelLiters">Litros Abastecidos (automático)</label>
               <input type="number" id="fuelLiters" step="0.001" min="0.1" placeholder="Ex: 34.168" required oninput="updateFuelPreview('liters')" />
+            </div>
+
+            <div class="form-group">
+              <label>Foto da Nota Fiscal / Cupom <span style="font-weight:400; color:var(--text-muted);">(opcional)</span></label>
+              <div class="receipt-box">
+                <label for="fuelReceiptInput" class="receipt-btn-label">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                  <span>Tirar Foto ou Anexar</span>
+                </label>
+                <input type="file" id="fuelReceiptInput" accept="image/*" capture="environment" style="display:none;" onchange="handleReceiptSelect(event, 'fuel')" />
+                <div id="fuelReceiptPreviewWrap" class="receipt-preview-wrap">
+                  <img id="fuelReceiptThumb" class="receipt-thumb" alt="Nota fiscal" onclick="openReceiptViewer(currentReceipts.fuel)" />
+                  <button type="button" class="btn-danger-xs" onclick="clearReceipt('fuel')">Remover</button>
+                </div>
+              </div>
             </div>
 
             <div class="summary-strip">
@@ -1451,11 +1539,11 @@
 
             <div class="form-row">
               <div class="form-group">
-                <label for="mntOdometer">Odômetro no Serviço (km)</label>
-                <input type="number" id="mntOdometer" step="0.1" min="0" placeholder="Ex: 85000" required />
+                <label for="mntOdometer">Hodômetro no Serviço (km) <span style="font-weight:400; color:var(--text-muted);">(opcional)</span></label>
+                <input type="number" id="mntOdometer" step="0.1" min="0" placeholder="Opcional (Ex: 85000)" />
               </div>
               <div class="form-group">
-                <label for="mntNextKm">Próxima Revisão (km)</label>
+                <label for="mntNextKm">Próxima Revisão (km) <span style="font-weight:400; color:var(--text-muted);">(opcional)</span></label>
                 <input type="number" id="mntNextKm" step="1" min="0" placeholder="Ex: 95000" />
               </div>
             </div>
@@ -1463,6 +1551,21 @@
             <div class="form-group">
               <label for="mntDesc">Peças Trocadas / Oficina</label>
               <input type="text" id="mntDesc" placeholder="Ex: Óleo 5W30 + Filtro de óleo e ar" />
+            </div>
+
+            <div class="form-group">
+              <label>Foto da Nota Fiscal / Ordem de Serviço <span style="font-weight:400; color:var(--text-muted);">(opcional)</span></label>
+              <div class="receipt-box">
+                <label for="mntReceiptInput" class="receipt-btn-label">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                  <span>Tirar Foto ou Anexar</span>
+                </label>
+                <input type="file" id="mntReceiptInput" accept="image/*" capture="environment" style="display:none;" onchange="handleReceiptSelect(event, 'mnt')" />
+                <div id="mntReceiptPreviewWrap" class="receipt-preview-wrap">
+                  <img id="mntReceiptThumb" class="receipt-thumb" alt="Nota fiscal" onclick="openReceiptViewer(currentReceipts.mnt)" />
+                  <button type="button" class="btn-danger-xs" onclick="clearReceipt('mnt')">Remover</button>
+                </div>
+              </div>
             </div>
 
             <button type="submit" class="btn btn-primary">Salvar Manutenção</button>
@@ -1604,11 +1707,11 @@
   <div id="resetPasswordModal" class="modal-backdrop">
     <div class="modal-card">
       <div class="card-header">
-        <div class="card-title">Redefinir Senha de Acesso</div>
+        <div class="card-title">Esqueci a Senha — Recuperação</div>
         <button type="button" class="btn-danger-xs" onclick="closeResetPasswordModal()">Fechar</button>
       </div>
       <p style="font-size:0.8rem; color:var(--text-secondary); margin-bottom:12px;">
-        Para segurança dos dados financeiros, informe o <strong>Código da Empresa</strong>, o <strong>Usuário</strong> e a <strong>Senha Atual</strong> (ou o <strong>PIN Mestre de Recuperação</strong> definido no cadastro).
+        Informe o <strong>Código da Empresa</strong>, o seu <strong>Login/Nome</strong> e valide com a sua <strong>Palavra-Chave de Recuperação</strong> ou com o próprio <strong>Código da Empresa</strong> para cadastrar uma nova senha.
       </p>
       <div id="resetPwdError" class="auth-error"></div>
       <form onsubmit="handleResetPassword(event)">
@@ -1621,7 +1724,7 @@
           <input type="text" id="rstUsername" placeholder="Ex: rafael" required />
         </div>
         <div class="form-group">
-          <label for="rstSecret">Senha Atual ou Código da Empresa (Validação)</label>
+          <label for="rstSecret">Palavra-Chave de Recuperação ou Código da Empresa</label>
           <input type="password" id="rstSecret" placeholder="Digite sua senha atual ou código de segurança" required />
         </div>
         <div class="form-group">
@@ -1651,6 +1754,20 @@
         </div>
         <button type="submit" class="btn btn-success">Atualizar Senha</button>
       </form>
+    </div>
+  </div>
+
+  <!-- MODAL: VISUALIZAR FOTO DA NOTA FISCAL -->
+  <div id="receiptViewerModal" class="modal-backdrop" onclick="if(event.target===this) closeReceiptViewer()">
+    <div class="modal-card" style="max-width: 520px; text-align:center;">
+      <div class="card-header">
+        <div class="card-title">Comprovante / Nota Fiscal</div>
+        <button type="button" class="btn-danger-xs" onclick="closeReceiptViewer()">Fechar</button>
+      </div>
+      <img id="receiptViewerImg" src="" alt="Nota Fiscal" style="width:100%; max-height:68vh; object-fit:contain; border-radius:12px; border:1px solid var(--border-strong); background:#000;" />
+      <div style="margin-top:12px;">
+        <a id="receiptDownloadLink" href="#" download="Nota_Fiscal.jpg" class="btn btn-ghost" style="text-decoration:none;">Baixar Imagem</a>
+      </div>
     </div>
   </div>
 
@@ -1707,6 +1824,10 @@
             <input type="number" id="editRiskFee" step="0.01" min="0" oninput="updateEditModalPreview()" />
           </div>
         </div>
+        <div class="form-group">
+          <label for="editTollReimb">Pedágio Pago pela Shopee (R$)</label>
+          <input type="number" id="editTollReimb" step="0.01" min="0" oninput="updateEditModalPreview()" />
+        </div>
         <div class="summary-strip">
           <span>Novo Total da Rota:</span>
           <strong class="tabular" id="editModalTotalPreview">R$ 0,00</strong>
@@ -1720,6 +1841,7 @@
     const SESSION_KEY = 'ee_frota_auth_session_v3';
     const CLOUD_URL_KEY = 'ee_frota_cloud_url_v3';
     const RECENT_ACCOUNTS_KEY = 'ee_frota_recent_accounts_v1';
+    const TOLL_PRESET_KEY = 'ee_frota_toll_preset_v1';
 
     function normalizeCode(c) {
       return (c || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
@@ -1806,11 +1928,70 @@
 
     function saveCompanyDB(companyCode, db, triggerSync = true) {
       db.routes.sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
-      db.fuels.sort((a, b) => a.date.localeCompare(b.date) || a.odometer - b.odometer);
+      db.fuels.sort((a, b) => a.date.localeCompare(b.date) || (a.odometer || 0) - (b.odometer || 0) || a.id - b.id);
       db.expenses.sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
       db.maintenances.sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
       localStorage.setItem(getDBKey(companyCode), JSON.stringify(db));
       if (triggerSync) pushToCloud(companyCode, db);
+    }
+
+    /* Gerenciamento de Fotos de Nota Fiscal (Compressão Leve JPEG) */
+    const currentReceipts = { fuel: null, mnt: null };
+    const receiptRegistry = {};
+
+    function handleReceiptSelect(event, kind) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const maxDim = 900;
+          let w = img.width;
+          let h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+            else { w = Math.round((w * maxDim) / h); h = maxDim; }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.68);
+          currentReceipts[kind] = compressedDataUrl;
+
+          document.getElementById(kind + 'ReceiptThumb').src = compressedDataUrl;
+          document.getElementById(kind + 'ReceiptPreviewWrap').style.display = 'flex';
+          showToast('Foto da nota anexada!');
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearReceipt(kind) {
+      currentReceipts[kind] = null;
+      const input = document.getElementById(kind + 'ReceiptInput');
+      if (input) input.value = '';
+      const wrap = document.getElementById(kind + 'ReceiptPreviewWrap');
+      if (wrap) wrap.style.display = 'none';
+    }
+
+    function openReceiptViewer(dataUrl) {
+      if (!dataUrl) return;
+      document.getElementById('receiptViewerImg').src = dataUrl;
+      document.getElementById('receiptDownloadLink').href = dataUrl;
+      document.getElementById('receiptViewerModal').classList.add('open');
+    }
+
+    function viewStoredReceipt(key) {
+      const src = receiptRegistry[key];
+      if (src) openReceiptViewer(src);
+    }
+
+    function closeReceiptViewer() {
+      document.getElementById('receiptViewerModal').classList.remove('open');
     }
 
     function getTodayISO() {
@@ -1952,11 +2133,13 @@
         return;
       }
 
+      const recoveryKey = (document.getElementById('regRecoveryKey').value || '').trim().toLowerCase();
       const newUser = {
         id: Date.now(),
         username,
         password,
         displayName,
+        recoveryKey,
         role: 'gestor',
         active: true
       };
@@ -2039,10 +2222,15 @@
     }
 
     /* Redefinição e Alteração de Senha */
-    function openResetPasswordModal() {
+    function openResetPasswordModal(sourceRole = 'gestor') {
       document.getElementById('resetPwdError').style.display = 'none';
-      document.getElementById('rstCompany').value = document.getElementById('loginCompany').value || '';
-      document.getElementById('rstUsername').value = document.getElementById('loginUsername').value || '';
+      if (sourceRole === 'motorista') {
+        document.getElementById('rstCompany').value = document.getElementById('drvCompany').value || '';
+        document.getElementById('rstUsername').value = document.getElementById('drvName').value || '';
+      } else {
+        document.getElementById('rstCompany').value = document.getElementById('loginCompany').value || '';
+        document.getElementById('rstUsername').value = document.getElementById('loginUsername').value || '';
+      }
       document.getElementById('rstSecret').value = '';
       document.getElementById('rstNewPass').value = '';
       document.getElementById('resetPasswordModal').classList.add('open');
@@ -2084,14 +2272,16 @@
       }
 
       const db = loadCompanyDB(companyCode);
-      const user = db.users.find(u => u.username === username);
+      const user = db.users.find(u => u.username === username || normalizeUser(u.displayName) === username);
       if (!user) {
         errEl.textContent = 'Usuário não encontrado neste Código de Empresa.';
         errEl.style.display = 'block';
         return;
       }
 
-      const validSecret = (user.password && secret === user.password) || (normalizeCode(secret) === companyCode);
+      const validSecret = (user.password && secret === user.password) ||
+                          (user.recoveryKey && secret.toLowerCase() === user.recoveryKey) ||
+                          (normalizeCode(secret) === companyCode);
       if (!validSecret) {
         errEl.textContent = 'Validação incorreta. Informe a senha atual ou o Código da Empresa exato.';
         errEl.style.display = 'block';
@@ -2101,9 +2291,17 @@
       user.password = newPass;
       saveCompanyDB(companyCode, db, true);
       closeResetPasswordModal();
-      document.getElementById('loginCompany').value = companyCode;
-      document.getElementById('loginUsername').value = username;
-      document.getElementById('loginPassword').value = newPass;
+      if (user.role === 'motorista') {
+        switchAuthMode('driver');
+        document.getElementById('drvCompany').value = companyCode;
+        document.getElementById('drvName').value = user.displayName;
+        document.getElementById('drvPassword').value = newPass;
+      } else {
+        switchAuthMode('login');
+        document.getElementById('loginCompany').value = companyCode;
+        document.getElementById('loginUsername').value = user.username;
+        document.getElementById('loginPassword').value = newPass;
+      }
       showToast('Senha redefinida com sucesso!');
     }
 
@@ -2198,6 +2396,28 @@
       showToast(user.active ? 'Acesso reativado!' : 'Acesso bloqueado!');
     }
 
+    function deleteTeamMember(userId) {
+      const s = getSession();
+      if (!s || s.role !== 'gestor') return;
+      const db = loadCompanyDB(s.companyCode);
+      const user = db.users.find(u => u.id === userId);
+      if (!user || user.username === s.username) return;
+      if (!confirm(`Excluir permanentemente o perfil de "${user.displayName}" (${user.username})?\nOs lançamentos já feitos por ele serão mantidos no relatório.`)) return;
+
+      db.users = db.users.filter(u => u.id !== userId);
+      saveCompanyDB(s.companyCode, db, true);
+
+      try {
+        const list = JSON.parse(localStorage.getItem(RECENT_ACCOUNTS_KEY)) || [];
+        const updatedRecent = list.filter(acc => !(acc.companyCode === s.companyCode && acc.username === user.username));
+        localStorage.setItem(RECENT_ACCOUNTS_KEY, JSON.stringify(updatedRecent));
+      } catch {}
+
+      renderTeamList();
+      renderAll();
+      showToast(`Perfil "${user.displayName}" excluído!`);
+    }
+
     function renderTeamList() {
       const s = getSession();
       if (!s || s.role !== 'gestor') return;
@@ -2216,9 +2436,12 @@
           <div style="display:flex; flex-direction:column; gap:5px; align-items:flex-end;">
             <button type="button" class="btn-edit-xs" onclick="managerResetMemberPassword(${u.id})">Redefinir Senha</button>
             ${u.username !== s.username ? `
-              <button type="button" class="${u.active === false ? 'btn-edit-xs' : 'btn-danger-xs'}" onclick="toggleUserStatus(${u.id})">
-                ${u.active === false ? 'Ativar' : 'Bloquear'}
-              </button>
+              <div style="display:flex; gap:5px;">
+                <button type="button" class="${u.active === false ? 'btn-edit-xs' : 'btn-danger-xs'}" onclick="toggleUserStatus(${u.id})">
+                  ${u.active === false ? 'Ativar' : 'Bloquear'}
+                </button>
+                <button type="button" class="btn-danger-xs" onclick="deleteTeamMember(${u.id})">Excluir</button>
+              </div>
             ` : '<span class="tag tag-green">Você</span>'}
           </div>
         </div>
@@ -2329,13 +2552,50 @@
       renderAll();
     }
 
+    /* Pedágio Pré-fixado (Reembolso Shopee) */
+    function getTollPreset() {
+      const val = parseFloat(localStorage.getItem(TOLL_PRESET_KEY));
+      return (!isNaN(val) && val > 0) ? val : 0;
+    }
+
+    function applyTollPresetToForm() {
+      const preset = getTollPreset();
+      const input = document.getElementById('routeTollReimb');
+      const hint = document.getElementById('tollPresetHint');
+      if (!input || !hint) return;
+      input.value = preset > 0 ? preset.toFixed(2) : '0.00';
+      hint.textContent = preset > 0
+        ? `Valor pré-fixado ativo: ${formatBRL(preset)} (clique em "Sem Pedágio (0)" se não houver nesta rota).`
+        : 'Nenhum valor pré-fixado. Digite o valor e clique em "Fixar Padrão" para preencher automaticamente.';
+      updateRoutePreview();
+    }
+
+    function saveTollPreset() {
+      const val = parseFloat(document.getElementById('routeTollReimb').value);
+      if (isNaN(val) || val <= 0) {
+        localStorage.removeItem(TOLL_PRESET_KEY);
+        applyTollPresetToForm();
+        showToast('Pedágio pré-fixado removido!');
+        return;
+      }
+      localStorage.setItem(TOLL_PRESET_KEY, val.toFixed(2));
+      applyTollPresetToForm();
+      showToast(`Pedágio padrão de ${formatBRL(val)} fixado!`);
+    }
+
+    function clearRouteToll() {
+      document.getElementById('routeTollReimb').value = '0.00';
+      updateRoutePreview();
+    }
+
     /* Cálculos de Prévia */
     function calcRouteGross(r) {
       const pkgVal = (Number(r.packages) || 0) * (Number(r.pkgRate) || 0);
       const kmVal = (Number(r.routeKm) || 0) * (Number(r.kmRate) || 0);
       const inc = Number(r.incentive) || 0;
       const risk = Number(r.riskFee) || 0;
-      return pkgVal + kmVal + inc + risk;
+      const tollReimb = Number(r.tollReimb) || 0;
+      return pkgVal + kmVal + inc + risk + tollReimb;
     }
 
     function updateRoutePreview() {
@@ -2345,7 +2605,8 @@
       const kRate = parseFloat(document.getElementById('kmRate').value) || 0;
       const inc = parseFloat(document.getElementById('routeIncentive').value) || 0;
       const risk = parseFloat(document.getElementById('routeRiskFee').value) || 0;
-      const total = (pkgs * pRate) + (km * kRate) + inc + risk;
+      const tollReimb = parseFloat(document.getElementById('routeTollReimb').value) || 0;
+      const total = (pkgs * pRate) + (km * kRate) + inc + risk + tollReimb;
       document.getElementById('routeRevenuePreview').textContent = formatBRL(total);
     }
 
@@ -2367,7 +2628,7 @@
       document.getElementById('litersPreview').textContent = `${litersVal.toFixed(3).replace('.', ',')} L`;
 
       const db = loadCompanyDB(s.companyCode);
-      const prevFuels = db.fuels.filter(f => f.authorUser === s.username && f.date <= dateStr);
+      const prevFuels = db.fuels.filter(f => f.authorUser === s.username && f.date <= dateStr && (f.odometer || '') !== null && (f.odometer || '') !== undefined && !isNaN((f.odometer || '')));
       const lastOdo = prevFuels.length ? prevFuels[prevFuels.length - 1].odometer : null;
       const lbl = document.getElementById('kmDiffLabel');
 
@@ -2375,10 +2636,10 @@
         if (!isNaN(odo) && odo > lastOdo) {
           lbl.textContent = `Anterior: ${lastOdo} km (+${(odo - lastOdo).toFixed(1)} km)`;
         } else {
-          lbl.textContent = `Último odômetro: ${lastOdo} km`;
+          lbl.textContent = `Último hodômetro: ${lastOdo} km`;
         }
       } else {
-        lbl.textContent = '1º registro de odômetro';
+        lbl.textContent = 'Hodômetro opcional';
       }
     }
 
@@ -2393,6 +2654,7 @@
       const createdDate = document.getElementById('routeCreatedDate').value;
       const packages = parseInt(document.getElementById('pkgCount').value, 10);
       const routeKm = parseFloat(document.getElementById('routeKm').value) || 0;
+      const tollReimb = parseFloat(document.getElementById('routeTollReimb').value) || 0;
 
       db.routes.push({
         id: Date.now(),
@@ -2403,6 +2665,7 @@
         region: document.getElementById('routeRegion').value.trim(),
         packages,
         routeKm,
+        tollReimb,
         pkgRate: isGestor ? (parseFloat(document.getElementById('pkgRate').value) || 2.50) : 2.50,
         kmRate: isGestor ? (parseFloat(document.getElementById('kmRate').value) || 0.50) : 0.50,
         incentive: isGestor ? (parseFloat(document.getElementById('routeIncentive').value) || 0) : 0,
@@ -2416,8 +2679,8 @@
       if (isGestor) {
         document.getElementById('routeIncentive').value = '0.00';
         document.getElementById('routeRiskFee').value = '0.00';
-        updateRoutePreview();
       }
+      applyTollPresetToForm();
       showToast('Rota registrada com sucesso!');
       renderAll();
     }
@@ -2447,6 +2710,9 @@
       e.preventDefault();
       const s = getSession();
       const db = loadCompanyDB(s.companyCode);
+      const rawOdo = document.getElementById('fuelOdometer').value.trim();
+      const odoVal = rawOdo !== '' ? parseFloat(rawOdo) : null;
+
       db.fuels.push({
         id: Date.now(),
         authorUser: s.username,
@@ -2457,12 +2723,14 @@
         price: parseFloat(document.getElementById('fuelPrice').value),
         amount: parseFloat(document.getElementById('fuelAmount').value),
         liters: parseFloat(document.getElementById('fuelLiters').value),
-        odometer: parseFloat(document.getElementById('fuelOdometer').value)
+        odometer: !isNaN(odoVal) ? odoVal : null,
+        receiptPhoto: currentReceipts.fuel || null
       });
       saveCompanyDB(s.companyCode, db, true);
       document.getElementById('fuelAmount').value = '';
       document.getElementById('fuelLiters').value = '';
       document.getElementById('fuelOdometer').value = '';
+      clearReceipt('fuel');
       showToast('Abastecimento registrado!');
       renderAll();
     }
@@ -2471,6 +2739,9 @@
       e.preventDefault();
       const s = getSession();
       const db = loadCompanyDB(s.companyCode);
+      const rawOdo = document.getElementById('mntOdometer').value.trim();
+      const odoVal = rawOdo !== '' ? parseFloat(rawOdo) : null;
+
       db.maintenances.push({
         id: Date.now(),
         authorUser: s.username,
@@ -2479,15 +2750,17 @@
         createdDate: document.getElementById('mntCreatedDate').value,
         type: document.getElementById('mntType').value,
         amount: parseFloat(document.getElementById('mntAmount').value),
-        odometer: parseFloat(document.getElementById('mntOdometer').value),
+        odometer: !isNaN(odoVal) ? odoVal : null,
         nextKm: parseFloat(document.getElementById('mntNextKm').value) || null,
-        desc: document.getElementById('mntDesc').value.trim()
+        desc: document.getElementById('mntDesc').value.trim(),
+        receiptPhoto: currentReceipts.mnt || null
       });
       saveCompanyDB(s.companyCode, db, true);
       document.getElementById('mntAmount').value = '';
       document.getElementById('mntOdometer').value = '';
       document.getElementById('mntNextKm').value = '';
       document.getElementById('mntDesc').value = '';
+      clearReceipt('mnt');
       showToast('Manutenção salva!');
       renderAll();
     }
@@ -2519,6 +2792,7 @@
       document.getElementById('editKmRate').value = r.kmRate ?? 0.50;
       document.getElementById('editIncentive').value = r.incentive ?? 0;
       document.getElementById('editRiskFee').value = r.riskFee ?? 0;
+      document.getElementById('editTollReimb').value = r.tollReimb ?? 0;
       updateEditModalPreview();
       document.getElementById('editRouteModal').classList.add('open');
     }
@@ -2534,7 +2808,8 @@
         pkgRate: document.getElementById('editPkgRate').value,
         kmRate: document.getElementById('editKmRate').value,
         incentive: document.getElementById('editIncentive').value,
-        riskFee: document.getElementById('editRiskFee').value
+        riskFee: document.getElementById('editRiskFee').value,
+        tollReimb: document.getElementById('editTollReimb').value
       });
       document.getElementById('editModalTotalPreview').textContent = formatBRL(total);
     }
@@ -2559,6 +2834,7 @@
         kmRate: parseFloat(document.getElementById('editKmRate').value) || 0,
         incentive: parseFloat(document.getElementById('editIncentive').value) || 0,
         riskFee: parseFloat(document.getElementById('editRiskFee').value) || 0,
+        tollReimb: parseFloat(document.getElementById('editTollReimb').value) || 0,
         reviewedByManager: true
       };
 
@@ -2619,7 +2895,8 @@
                 ${isGestor ? `<span class="tag tag-orange tabular">${formatBRL(gross)}</span>` : ''}
                 ${isGestor && !r.reviewedByManager ? `<span class="tag tag-yellow">Completar Bônus/Risco</span>` : ''}
               </h4>
-              ${isGestor ? `<p class="tabular">Base: ${formatBRL(r.packages * r.pkgRate)} + Km: ${formatBRL(r.routeKm * r.kmRate)} · Incentivo: ${formatBRL(r.incentive)} · Risco: ${formatBRL(r.riskFee)}</p>` : ''}
+              ${Number(r.tollReimb) > 0 && !isGestor ? `<p class="tabular">Pedágio Shopee: ${formatBRL(r.tollReimb)}</p>` : ''}
+              ${isGestor ? `<p class="tabular">Base: ${formatBRL(r.packages * r.pkgRate)} + Km: ${formatBRL(r.routeKm * r.kmRate)} · Pedágio Shopee: ${formatBRL(r.tollReimb || 0)} · Incentivo: ${formatBRL(r.incentive)} · Risco: ${formatBRL(r.riskFee)}</p>` : ''}
               <div class="date-meta">Motorista: ${r.authorName} · Lançado em ${formatDateBR(r.createdDate || r.date)}</div>
             </div>
             <div class="feed-actions">
@@ -2631,37 +2908,60 @@
       }).join('') : '<div class="empty-state">Nenhuma rota registrada ainda.</div>';
 
       const userFuels = [...filterAuthor(db.fuels)].reverse().slice(0, 15);
-      document.getElementById('recentFuelsList').innerHTML = userFuels.length ? userFuels.map(f => `
+      document.getElementById('recentFuelsList').innerHTML = userFuels.length ? userFuels.map(f => {
+        if (f.receiptPhoto) receiptRegistry['fuel_' + f.id] = f.receiptPhoto;
+        const odoTxt = ((f.odometer || '') !== null && (f.odometer || '') !== undefined && !isNaN((f.odometer || ''))) ? ` · Hodômetro: ${(f.odometer || '')} km` : '';
+        return `
         <div class="feed-item">
           <div class="feed-main">
-            <h4>${formatDateBR(f.date)} · ${formatBRL(f.amount)} <span class="tag tag-orange">${f.fuelType}</span></h4>
-            <p class="tabular">${f.liters.toFixed(2)} L a ${formatBRL(f.price)}/L · Odômetro: ${f.odometer} km</p>
+            <h4>
+              ${formatDateBR(f.date)} · ${formatBRL(f.amount)}
+              <span class="tag tag-orange">${f.fuelType}</span>
+              ${f.receiptPhoto ? '<span class="tag tag-green">Com Nota</span>' : ''}
+            </h4>
+            <p class="tabular">${f.liters.toFixed(2)} L a ${formatBRL(f.price)}/L${odoTxt}</p>
             <div class="date-meta">Motorista: ${f.authorName} · Lançado em ${formatDateBR(f.createdDate || f.date)}</div>
           </div>
-          <button type="button" class="btn-danger-xs" onclick="deleteItem('fuels', ${f.id})">Excluir</button>
+          <div class="feed-actions">
+            ${f.receiptPhoto ? `<button type="button" class="btn-receipt-xs" onclick="viewStoredReceipt('fuel_${f.id}')">Ver Nota</button>` : ''}
+            <button type="button" class="btn-danger-xs" onclick="deleteItem('fuels', ${f.id})">Excluir</button>
+          </div>
         </div>
-      `).join('') : '<div class="empty-state">Nenhum abastecimento registrado.</div>';
+      `;
+      }).join('') : '<div class="empty-state">Nenhum abastecimento registrado.</div>';
 
       const userMnts = filterAuthor(db.maintenances);
-      document.getElementById('mntHistoryList').innerHTML = userMnts.length ? userMnts.map(m => `
+      document.getElementById('mntHistoryList').innerHTML = userMnts.length ? userMnts.map(m => {
+        if (m.receiptPhoto) receiptRegistry['mnt_' + m.id] = m.receiptPhoto;
+        const odoTxt = ((m.odometer || '') !== null && (m.odometer || '') !== undefined && !isNaN((m.odometer || ''))) ? `Hodômetro: ${(m.odometer || '')} km` : 'Sem hodômetro';
+        return `
         <div class="feed-item">
           <div class="feed-main">
-            <h4>${formatDateBR(m.date)} · ${m.type} <span class="tag tag-yellow tabular">${formatBRL(m.amount)}</span></h4>
-            <p class="tabular">Odômetro: ${m.odometer} km ${m.nextKm ? `· Próxima em ${m.nextKm} km` : ''} ${m.desc ? `· ${m.desc}` : ''}</p>
+            <h4>
+              ${formatDateBR(m.date)} · ${m.type}
+              <span class="tag tag-yellow tabular">${formatBRL(m.amount)}</span>
+              ${m.receiptPhoto ? '<span class="tag tag-green">Com Nota</span>' : ''}
+            </h4>
+            <p class="tabular">${odoTxt} ${m.nextKm ? `· Próxima em ${m.nextKm} km` : ''} ${m.desc ? `· ${m.desc}` : ''}</p>
             <div class="date-meta">Por ${m.authorName} · Lançado em ${formatDateBR(m.createdDate || m.date)}</div>
           </div>
-          <button type="button" class="btn-danger-xs" onclick="deleteItem('maintenances', ${m.id})">Excluir</button>
+          <div class="feed-actions">
+            ${m.receiptPhoto ? `<button type="button" class="btn-receipt-xs" onclick="viewStoredReceipt('mnt_${m.id}')">Ver Nota</button>` : ''}
+            <button type="button" class="btn-danger-xs" onclick="deleteItem('maintenances', ${m.id})">Excluir</button>
+          </div>
         </div>
-      `).join('') : '<div class="empty-state">Nenhuma manutenção registrada.</div>';
+      `;
+      }).join('') : '<div class="empty-state">Nenhuma manutenção registrada.</div>';
 
       if (!isGestor) return;
 
       const allFuelsDriver = filterAuthor(db.fuels);
       const lastOdoMap = {};
       const enrichedFuels = allFuelsDriver.map(f => {
+        const hasOdo = (f.odometer || '') !== null && (f.odometer || '') !== undefined && !isNaN((f.odometer || ''));
         const prev = lastOdoMap[f.authorUser];
-        const kmDriven = (prev !== undefined && f.odometer > prev) ? f.odometer - prev : 0;
-        lastOdoMap[f.authorUser] = f.odometer;
+        const kmDriven = (hasOdo && prev !== undefined && (f.odometer || '') > prev) ? (f.odometer || '') - prev : 0;
+        if (hasOdo) lastOdoMap[f.authorUser] = (f.odometer || '');
         return { ...f, kmDriven };
       });
 
@@ -2671,7 +2971,8 @@
       const pMnts = filterAuthor(db.maintenances).filter(matchesDateFilter);
 
       const totalRevenue = pRoutes.reduce((a, r) => a + calcRouteGross(r), 0);
-      const totalBonus = pRoutes.reduce((a, r) => a + (Number(r.incentive) || 0) + (Number(r.riskFee) || 0), 0);
+      const totalTollReimb = pRoutes.reduce((a, r) => a + (Number(r.tollReimb) || 0), 0);
+      const totalBonus = pRoutes.reduce((a, r) => a + (Number(r.incentive) || 0) + (Number(r.riskFee) || 0) + (Number(r.tollReimb) || 0), 0);
       const totalPkgs = pRoutes.reduce((a, r) => a + (Number(r.packages) || 0), 0);
       const totalRouteKm = pRoutes.reduce((a, r) => a + (Number(r.routeKm) || 0), 0);
 
@@ -2681,8 +2982,8 @@
       const litersWithKm = pFuels.filter(f => f.kmDriven > 0).reduce((a, f) => a + f.liters, 0);
       const avgKmL = litersWithKm > 0 ? totalOdoKm / litersWithKm : 0;
 
-      const totalToll = pExps.filter(e => e.category === 'Pedágio').reduce((a, e) => a + e.amount, 0);
-      const totalOtherExp = pExps.filter(e => e.category !== 'Pedágio').reduce((a, e) => a + e.amount, 0);
+      const totalToll = pExps.filter(e => e.category.startsWith('Pedágio')).reduce((a, e) => a + e.amount, 0);
+      const totalOtherExp = pExps.filter(e => !e.category.startsWith('Pedágio')).reduce((a, e) => a + e.amount, 0);
       const totalExtras = totalToll + totalOtherExp;
       const totalMnt = pMnts.reduce((a, m) => a + m.amount, 0);
 
@@ -2714,6 +3015,7 @@
       document.getElementById('kpi-km-rota').textContent = `${totalRouteKm.toFixed(1)} km`;
       document.getElementById('kpi-km-odo').textContent = `Odômetro: ${totalOdoKm.toFixed(0)} km`;
       document.getElementById('kpi-bonus').textContent = formatBRL(totalBonus);
+      document.getElementById('kpi-pedagio-sub').textContent = `Reemb. Shopee: ${formatBRL(totalTollReimb)}`;
       document.getElementById('kpi-custo-pct').textContent = `Custo/pct: ${formatBRL(totalPkgs > 0 ? totalCost / totalPkgs : 0)}`;
 
       const cats = [
@@ -2787,16 +3089,21 @@
           id: r.id, col: 'routes', date: r.date, createdDate: r.createdDate || r.date,
           title: `Rota: ${r.region}`,
           tags: `<span class="tag tag-green tabular">+ ${formatBRL(calcRouteGross(r))}</span> <span class="tag tag-blue">${r.packages} pcts</span> ${!r.reviewedByManager ? '<span class="tag tag-yellow">Revisar Bônus</span>' : ''}`,
-          sub: `${r.routeKm} km · Incentivo: ${formatBRL(r.incentive)} · Risco: ${formatBRL(r.riskFee)} · ${r.authorName}`,
+          sub: `${r.routeKm} km · Pedágio Shopee: ${formatBRL(r.tollReimb || 0)} · Incentivo: ${formatBRL(r.incentive)} · Risco: ${formatBRL(r.riskFee)} · ${r.authorName}`,
           editable: true
         })),
-        ...pFuels.map(f => ({
-          id: f.id, col: 'fuels', date: f.date, createdDate: f.createdDate || f.date,
-          title: `Combustível (${f.fuelType})`,
-          tags: `<span class="tag tag-orange tabular">- ${formatBRL(f.amount)}</span>`,
-          sub: `${f.liters.toFixed(2)} L · Odômetro: ${f.odometer} km · ${f.authorName}`,
-          editable: false
-        })),
+        ...pFuels.map(f => {
+          if (f.receiptPhoto) receiptRegistry['fuel_' + f.id] = f.receiptPhoto;
+          const odoStr = ((f.odometer || '') !== null && (f.odometer || '') !== undefined && !isNaN((f.odometer || ''))) ? ` · Hodômetro: ${(f.odometer || '')} km` : '';
+          return {
+            id: f.id, col: 'fuels', date: f.date, createdDate: f.createdDate || f.date,
+            title: `Combustível (${f.fuelType})`,
+            tags: `<span class="tag tag-orange tabular">- ${formatBRL(f.amount)}</span>${f.receiptPhoto ? ' <span class="tag tag-green">Com Nota</span>' : ''}`,
+            sub: `${f.liters.toFixed(2)} L${odoStr} · ${f.authorName}`,
+            editable: false,
+            receiptKey: f.receiptPhoto ? 'fuel_' + f.id : null
+          };
+        }),
         ...pExps.map(e => ({
           id: e.id, col: 'expenses', date: e.date, createdDate: e.createdDate || e.date,
           title: e.category,
@@ -2804,13 +3111,18 @@
           sub: `${e.note || 'Despesa operacional'} · ${e.authorName}`,
           editable: false
         })),
-        ...pMnts.map(m => ({
-          id: m.id, col: 'maintenances', date: m.date, createdDate: m.createdDate || m.date,
-          title: `Manutenção: ${m.type}`,
-          tags: `<span class="tag tag-yellow tabular">- ${formatBRL(m.amount)}</span>`,
-          sub: `Odo: ${m.odometer} km ${m.desc ? '· ' + m.desc : ''} · ${m.authorName}`,
-          editable: false
-        }))
+        ...pMnts.map(m => {
+          if (m.receiptPhoto) receiptRegistry['mnt_' + m.id] = m.receiptPhoto;
+          const odoStr = ((m.odometer || '') !== null && (m.odometer || '') !== undefined && !isNaN((m.odometer || ''))) ? `Hodômetro: ${(m.odometer || '')} km · ` : '';
+          return {
+            id: m.id, col: 'maintenances', date: m.date, createdDate: m.createdDate || m.date,
+            title: `Manutenção: ${m.type}`,
+            tags: `<span class="tag tag-yellow tabular">- ${formatBRL(m.amount)}</span>${m.receiptPhoto ? ' <span class="tag tag-green">Com Nota</span>' : ''}`,
+            sub: `${odoStr}${m.desc ? m.desc + ' · ' : ''}${m.authorName}`,
+            editable: false,
+            receiptKey: m.receiptPhoto ? 'mnt_' + m.id : null
+          };
+        })
       ].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
 
       document.getElementById('consolidatedList').innerHTML = feed.length ? feed.map(item => `
@@ -2821,6 +3133,7 @@
             <div class="date-meta">Data do Lançamento: ${formatDateBR(item.createdDate)}</div>
           </div>
           <div class="feed-actions no-print">
+            ${item.receiptKey ? `<button type="button" class="btn-receipt-xs" onclick="viewStoredReceipt('${item.receiptKey}')">Ver Nota</button>` : ''}
             ${item.editable ? `<button type="button" class="btn-edit-xs" onclick="openEditRoute(${item.id})">Editar</button>` : ''}
             <button type="button" class="btn-danger-xs" onclick="deleteItem('${item.col}', ${item.id})">Excluir</button>
           </div>
@@ -2840,13 +3153,13 @@
         csv += `ROTA_RECEITA;${r.date};${r.createdDate || r.date};${r.authorName};${r.region};${calcRouteGross(r).toFixed(2)};0;${r.packages};${r.routeKm}\n`;
       });
       filterAuthor(db.fuels).filter(matchesDateFilter).forEach(f => {
-        csv += `COMBUSTIVEL;${f.date};${f.createdDate || f.date};${f.authorName};${f.fuelType};0;${f.amount.toFixed(2)};0;${f.odometer}\n`;
+        csv += `COMBUSTIVEL;${f.date};${f.createdDate || f.date};${f.authorName};${f.fuelType};0;${f.amount.toFixed(2)};0;${(f.odometer || '')}\n`;
       });
       filterAuthor(db.expenses).filter(matchesDateFilter).forEach(e => {
         csv += `GASTO_DIARIO;${e.date};${e.createdDate || e.date};${e.authorName};${e.category} - ${e.note};0;${e.amount.toFixed(2)};0;0\n`;
       });
       filterAuthor(db.maintenances).filter(matchesDateFilter).forEach(m => {
-        csv += `MANUTENCAO;${m.date};${m.createdDate || m.date};${m.authorName};${m.type} - ${m.desc};0;${m.amount.toFixed(2)};0;${m.odometer}\n`;
+        csv += `MANUTENCAO;${m.date};${m.createdDate || m.date};${m.authorName};${m.type} - ${m.desc};0;${m.amount.toFixed(2)};0;${(m.odometer || '')}\n`;
       });
 
       const blob = new Blob(["\uFEFF" + csv], { type: 'text/csv;charset=utf-8;' });
@@ -2926,6 +3239,7 @@
         document.getElementById(id).value = today;
       });
 
+      applyTollPresetToForm();
       updateSyncIndicator(Boolean(getFirebaseEndpointForCode(s.companyCode)));
       if (isGestor) renderTeamList();
 
