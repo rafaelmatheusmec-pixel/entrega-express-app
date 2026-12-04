@@ -1118,6 +1118,7 @@
             <div>
               <label for="filterMode">Período de Análise</label>
               <select id="filterMode" onchange="toggleFilterMode()">
+                <option value="week">Semana (Repasse Quinta)</option>
                 <option value="month">Mês / Ano</option>
                 <option value="range">Intervalo de Datas</option>
               </select>
@@ -1131,7 +1132,16 @@
             </div>
           </div>
 
-          <div id="monthFilterBox" style="margin-top: 10px;">
+          <div id="weekFilterBox" style="margin-top: 10px;">
+            <label for="weekFilter">Ciclo Semanal (Seg a Dom &rarr; Pagamento Quinta-feira)</label>
+            <select id="weekFilter" onchange="renderAll()"></select>
+            <div id="weekPayoutBanner" style="margin-top:8px; padding:9px 12px; border-radius:10px; background:var(--primary-soft); border:1px solid rgba(249,115,22,0.28); font-size:0.8rem; color:#fdba74; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+              <span id="weekCycleText">Ciclo: --</span>
+              <strong id="weekPayoutDateText">Repasse Quinta: --</strong>
+            </div>
+          </div>
+
+          <div id="monthFilterBox" style="margin-top: 10px; display: none;">
             <label for="monthFilter">Selecionar Mês</label>
             <input type="month" id="monthFilter" onchange="renderAll()" />
           </div>
@@ -1234,6 +1244,20 @@
             </div>
             <div class="kpi-val tabular" id="kpi-bonus">R$ 0,00</div>
             <div class="kpi-foot tabular" id="kpi-custo-pct">Custo/pct: R$ 0,00</div>
+          </div>
+
+          <div class="kpi-card" style="grid-column: 1 / -1;">
+            <div class="kpi-head">
+              <span class="kpi-title">Diárias & Contratação de Motoristas</span>
+              <div class="kpi-icon" style="background:rgba(139,92,246,0.16); color:#a78bfa;">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              </div>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:8px;">
+              <div class="kpi-val tabular" id="kpi-diarias" style="color:#c4b5fd;">R$ 0,00</div>
+              <div class="kpi-foot tabular" id="kpi-diarias-sub" style="margin-top:0;">0 lançamentos · 0 pcts</div>
+            </div>
+            <div id="driverPayoutBreakdown" style="margin-top:10px; display:none; border-top:1px solid var(--border); padding-top:8px;"></div>
           </div>
         </div>
 
@@ -1366,15 +1390,15 @@
           </form>
         </div>
 
-        <!-- PEDÁGIO E GASTOS OPERACIONAIS DO DIA -->
+        <!-- DIÁRIA DE MOTORISTA E GASTOS OPERACIONAIS DO DIA -->
         <div class="card">
           <div class="card-header">
-            <div class="card-title">Pedágio e Gastos do Dia</div>
+            <div class="card-title">Diária de Motorista & Gastos do Dia</div>
           </div>
           <form onsubmit="saveExpense(event)">
             <div class="form-row">
               <div class="form-group">
-                <label for="expDate">Data do Gasto</label>
+                <label for="expDate">Data do Serviço / Gasto</label>
                 <input type="date" id="expDate" required />
               </div>
               <div class="form-group">
@@ -1383,29 +1407,64 @@
               </div>
             </div>
 
-            <div class="form-row">
+            <div class="form-group">
+              <label for="expCategory">Tipo de Lançamento</label>
+              <select id="expCategory" onchange="toggleExpenseMode()">
+                <option value="Diária / Pagamento Motorista">Diária / Pagamento Motorista</option>
+                <option value="Alimentação / Água">Alimentação / Água</option>
+                <option value="Estacionamento">Estacionamento</option>
+                <option value="Lavagem / Limpeza">Lavagem / Limpeza</option>
+                <option value="Pedágio Extra (Não reembolsado)">Pedágio Extra (Não reembolsado)</option>
+                <option value="Outros Gastos">Outros Gastos</option>
+              </select>
+            </div>
+
+            <!-- CAMPOS ESPECÍFICOS PARA DIÁRIA / PAGAMENTO DE MOTORISTA -->
+            <div id="driverPayBox" style="background:var(--surface-elevated); border:1px solid var(--border-strong); border-radius:12px; padding:13px; margin-bottom:13px;">
               <div class="form-group">
-                <label for="expCategory">Categoria</label>
-                <select id="expCategory">
-                  <option value="Alimentação / Água">Alimentação / Água</option>
-                  <option value="Estacionamento">Estacionamento</option>
-                  <option value="Lavagem / Limpeza">Lavagem / Limpeza</option>
-                  <option value="Pedágio Extra (Não reembolsado)">Pedágio Extra (Não reembolsado)</option>
-                  <option value="Outros Gastos">Outros Gastos</option>
+                <label for="expDriverName">Nome do Motorista / Contratado</label>
+                <input type="text" id="expDriverName" list="driversDatalist" placeholder="Ex: Carlos - Partner 2" />
+                <datalist id="driversDatalist"></datalist>
+              </div>
+
+              <div class="form-group" style="margin-bottom:10px;">
+                <label for="expPayModel">Forma de Acerto</label>
+                <select id="expPayModel" onchange="toggleDriverPayModel()">
+                  <option value="diaria">Por Diária Fixa (R$)</option>
+                  <option value="pacote">Por Quantidade de Pacotes (R$ 1,30/pct)</option>
                 </select>
               </div>
-              <div class="form-group">
-                <label for="expAmount">Valor Gasto (R$)</label>
-                <input type="number" id="expAmount" step="0.01" min="0.1" placeholder="Ex: 14.80" required />
+
+              <div id="payModelDiariaBox" class="form-group" style="margin-bottom:0;">
+                <label for="expDiariaVal">Valor da Diária Combinada (R$)</label>
+                <input type="number" id="expDiariaVal" step="0.01" min="1" placeholder="Ex: 140.00" oninput="syncDriverPayAmount()" />
               </div>
+
+              <div id="payModelPacoteBox" style="display:none;">
+                <div class="form-row">
+                  <div class="form-group" style="margin-bottom:0;">
+                    <label for="expDrvPkgCount">Quantidade de Pacotes</label>
+                    <input type="number" id="expDrvPkgCount" min="1" step="1" placeholder="Ex: 135" oninput="syncDriverPayAmount()" />
+                  </div>
+                  <div class="form-group" style="margin-bottom:0;">
+                    <label for="expDrvPkgRate">Valor por Pacote (R$)</label>
+                    <input type="number" id="expDrvPkgRate" step="0.01" min="0.1" value="1.30" oninput="syncDriverPayAmount()" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group" id="expAmountGroup">
+              <label for="expAmount" id="expAmountLabel">Valor Total a Pagar / Pago (R$)</label>
+              <input type="number" id="expAmount" step="0.01" min="0.1" placeholder="Ex: 140.00" required />
             </div>
 
             <div class="form-group">
-              <label for="expNote">Observação / Praça</label>
-              <input type="text" id="expNote" placeholder="Ex: Pedágio BA-093" />
+              <label for="expNote">Observação / Rota / Status</label>
+              <input type="text" id="expNote" placeholder="Ex: Rota Candeias - Pagar na quinta" />
             </div>
 
-            <button type="submit" class="btn btn-info">Registrar Gasto do Dia</button>
+            <button type="submit" class="btn btn-info" id="saveExpenseBtn">Registrar Diária / Gasto</button>
           </form>
         </div>
 
@@ -2506,6 +2565,7 @@
           await pushToCloud(s.companyCode, local);
         }
         updateSyncIndicator(true);
+        populateWeekFilterOptions(loadCompanyDB(s.companyCode));
         renderAll();
         renderTeamList();
         if (manual) showToast('Nuvem sincronizada!');
@@ -2545,11 +2605,123 @@
       renderAll();
     }
 
+    /* Ciclos Semanais de Pagamento (Segunda a Domingo -> Repasse na Quinta-feira seguinte) */
+    function parseISODateLocal(iso) {
+      const [y, m, d] = iso.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function toISODateLocal(dt) {
+      const y = dt.getFullYear();
+      const m = String(dt.getMonth() + 1).padStart(2, '0');
+      const d = String(dt.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function getWeekCycleFromDate(isoDate) {
+      const dt = parseISODateLocal(isoDate);
+      const day = dt.getDay(); // 0=Dom, 1=Seg, ..., 6=Sab
+      const diffToMonday = day === 0 ? -6 : (1 - day);
+      const monday = new Date(dt);
+      monday.setDate(dt.getDate() + diffToMonday);
+
+      const sunday = new Date(monday);
+      sunday.setDate(monday.getDate() + 6);
+
+      // Quinta-feira seguinte ao encerramento no domingo (Segunda + 10 dias)
+      const thursdayPayout = new Date(monday);
+      thursdayPayout.setDate(monday.getDate() + 10);
+
+      return {
+        start: toISODateLocal(monday),
+        end: toISODateLocal(sunday),
+        payout: toISODateLocal(thursdayPayout)
+      };
+    }
+
+    function populateWeekFilterOptions(db) {
+      const sel = document.getElementById('weekFilter');
+      if (!sel) return;
+      const prevVal = sel.value;
+
+      const allDates = [getTodayISO()];
+      // Também inclui a semana passada e a próxima semana por padrão
+      const todayDt = parseISODateLocal(getTodayISO());
+      const lastWeekDt = new Date(todayDt); lastWeekDt.setDate(todayDt.getDate() - 7);
+      const nextWeekDt = new Date(todayDt); nextWeekDt.setDate(todayDt.getDate() + 7);
+      allDates.push(toISODateLocal(lastWeekDt), toISODateLocal(nextWeekDt));
+
+      if (db) {
+        [...(db.routes || []), ...(db.fuels || []), ...(db.expenses || []), ...(db.maintenances || [])].forEach(item => {
+          if (item.date) allDates.push(item.date);
+          if (item.createdDate) allDates.push(item.createdDate);
+        });
+      }
+
+      const cycleMap = new Map();
+      allDates.forEach(d => {
+        const c = getWeekCycleFromDate(d);
+        cycleMap.set(c.start, c);
+      });
+
+      const cycles = Array.from(cycleMap.values()).sort((a, b) => b.start.localeCompare(a.start));
+      const currentCycle = getWeekCycleFromDate(getTodayISO());
+
+      sel.innerHTML = cycles.map(c => {
+        const isCurrent = c.start === currentCycle.start;
+        return `<option value="${c.start}|${c.end}|${c.payout}">Quinta ${formatDateBR(c.payout)} (Ciclo ${formatDateBR(c.start).slice(0,5)} a ${formatDateBR(c.end).slice(0,5)})${isCurrent ? ' · Atual' : ''}</option>`;
+      }).join('');
+
+      if (prevVal && Array.from(sel.options).some(o => o.value === prevVal)) {
+        sel.value = prevVal;
+      } else {
+        sel.value = `${currentCycle.start}|${currentCycle.end}|${currentCycle.payout}`;
+      }
+    }
+
     function toggleFilterMode() {
       const mode = document.getElementById('filterMode').value;
+      document.getElementById('weekFilterBox').style.display = mode === 'week' ? 'block' : 'none';
       document.getElementById('monthFilterBox').style.display = mode === 'month' ? 'block' : 'none';
       document.getElementById('rangeFilterBox').style.display = mode === 'range' ? 'grid' : 'none';
       renderAll();
+    }
+
+    /* Controle do Formulário de Diária / Gastos */
+    function toggleExpenseMode() {
+      const cat = document.getElementById('expCategory').value;
+      const isDriverPay = cat === 'Diária / Pagamento Motorista';
+      document.getElementById('driverPayBox').style.display = isDriverPay ? 'block' : 'none';
+      document.getElementById('expAmountLabel').textContent = isDriverPay
+        ? 'Valor Total da Diária / Pacotes (R$)'
+        : 'Valor Gasto (R$)';
+      document.getElementById('expDriverName').required = isDriverPay;
+      if (isDriverPay) {
+        toggleDriverPayModel();
+      }
+    }
+
+    function toggleDriverPayModel() {
+      const model = document.getElementById('expPayModel').value;
+      document.getElementById('payModelDiariaBox').style.display = model === 'diaria' ? 'block' : 'none';
+      document.getElementById('payModelPacoteBox').style.display = model === 'pacote' ? 'block' : 'none';
+      syncDriverPayAmount();
+    }
+
+    function syncDriverPayAmount() {
+      const cat = document.getElementById('expCategory').value;
+      if (cat !== 'Diária / Pagamento Motorista') return;
+      const model = document.getElementById('expPayModel').value;
+      const amountEl = document.getElementById('expAmount');
+      if (model === 'diaria') {
+        const val = parseFloat(document.getElementById('expDiariaVal').value);
+        amountEl.value = (!isNaN(val) && val > 0) ? val.toFixed(2) : '';
+      } else {
+        const pkgs = parseFloat(document.getElementById('expDrvPkgCount').value) || 0;
+        const rate = parseFloat(document.getElementById('expDrvPkgRate').value) || 0;
+        const total = pkgs * rate;
+        amountEl.value = total > 0 ? total.toFixed(2) : '';
+      }
     }
 
     /* Pedágio Pré-fixado (Reembolso Shopee) */
@@ -2689,20 +2861,39 @@
       e.preventDefault();
       const s = getSession();
       const db = loadCompanyDB(s.companyCode);
+      const category = document.getElementById('expCategory').value;
+      const isDriverPay = category === 'Diária / Pagamento Motorista';
+      const payModel = isDriverPay ? document.getElementById('expPayModel').value : null;
+      const driverName = isDriverPay ? document.getElementById('expDriverName').value.trim() : '';
+      const drvPkgCount = (isDriverPay && payModel === 'pacote') ? (parseInt(document.getElementById('expDrvPkgCount').value, 10) || 0) : 0;
+      const drvPkgRate = (isDriverPay && payModel === 'pacote') ? (parseFloat(document.getElementById('expDrvPkgRate').value) || 1.30) : 0;
+
+      if (isDriverPay && !driverName) {
+        alert('Informe o nome do motorista.');
+        return;
+      }
+
       db.expenses.push({
         id: Date.now(),
         authorUser: s.username,
         authorName: s.displayName,
         date: document.getElementById('expDate').value,
         createdDate: document.getElementById('expCreatedDate').value,
-        category: document.getElementById('expCategory').value,
+        category,
         amount: parseFloat(document.getElementById('expAmount').value),
-        note: document.getElementById('expNote').value.trim()
+        note: document.getElementById('expNote').value.trim(),
+        isDriverPay,
+        driverName,
+        payModel,
+        drvPkgCount,
+        drvPkgRate
       });
       saveCompanyDB(s.companyCode, db, true);
       document.getElementById('expAmount').value = '';
       document.getElementById('expNote').value = '';
-      showToast('Gasto do dia registrado!');
+      document.getElementById('expDiariaVal').value = '';
+      document.getElementById('expDrvPkgCount').value = '';
+      showToast(isDriverPay ? `Diária de ${driverName} registrada!` : 'Gasto do dia registrado!');
       renderAll();
     }
 
@@ -2850,7 +3041,12 @@
       const basis = document.getElementById('dateBasis').value;
       const targetDate = basis === 'createdDate' ? (item.createdDate || item.date) : item.date;
 
-      if (mode === 'month') {
+      if (mode === 'week') {
+        const val = document.getElementById('weekFilter').value;
+        if (!val) return true;
+        const [start, end] = val.split('|');
+        return targetDate >= start && targetDate <= end;
+      } else if (mode === 'month') {
         const m = document.getElementById('monthFilter').value || getCurrentMonthISO();
         return targetDate.startsWith(m);
       } else {
@@ -2867,6 +3063,15 @@
       if (!s) return;
       const isGestor = s.role === 'gestor';
       const db = loadCompanyDB(s.companyCode);
+
+      // Atualiza sugestões de nomes de motoristas no campo de diária
+      const dl = document.getElementById('driversDatalist');
+      if (dl) {
+        const names = new Set();
+        db.users.forEach(u => { if (u.displayName) names.add(u.displayName); });
+        db.expenses.forEach(e => { if (e.driverName) names.add(e.driverName); });
+        dl.innerHTML = Array.from(names).map(n => `<option value="${n}"></option>`).join('');
+      }
 
       if (isGestor) {
         const sel = document.getElementById('driverFilter');
@@ -2982,12 +3187,26 @@
       const litersWithKm = pFuels.filter(f => f.kmDriven > 0).reduce((a, f) => a + f.liters, 0);
       const avgKmL = litersWithKm > 0 ? totalOdoKm / litersWithKm : 0;
 
-      const totalToll = pExps.filter(e => e.category.startsWith('Pedágio')).reduce((a, e) => a + e.amount, 0);
-      const totalOtherExp = pExps.filter(e => !e.category.startsWith('Pedágio')).reduce((a, e) => a + e.amount, 0);
+      // Atualiza banner da semana de repasse quinta-feira
+      const weekVal = document.getElementById('weekFilter').value;
+      if (weekVal) {
+        const [wStart, wEnd, wPayout] = weekVal.split('|');
+        document.getElementById('weekCycleText').textContent = `Período: ${formatDateBR(wStart)} a ${formatDateBR(wEnd)}`;
+        document.getElementById('weekPayoutDateText').textContent = `Pagamento Quinta: ${formatDateBR(wPayout)}`;
+      }
+
+      const driverPayExps = pExps.filter(e => e.isDriverPay || e.category === 'Diária / Pagamento Motorista');
+      const nonDriverExps = pExps.filter(e => !(e.isDriverPay || e.category === 'Diária / Pagamento Motorista'));
+
+      const totalDriverPay = driverPayExps.reduce((a, e) => a + e.amount, 0);
+      const totalDriverPaidPkgs = driverPayExps.reduce((a, e) => a + (Number(e.drvPkgCount) || 0), 0);
+
+      const totalToll = nonDriverExps.filter(e => e.category.startsWith('Pedágio')).reduce((a, e) => a + e.amount, 0);
+      const totalOtherExp = nonDriverExps.filter(e => !e.category.startsWith('Pedágio')).reduce((a, e) => a + e.amount, 0);
       const totalExtras = totalToll + totalOtherExp;
       const totalMnt = pMnts.reduce((a, m) => a + m.amount, 0);
 
-      const totalCost = totalFuel + totalExtras + totalMnt;
+      const totalCost = totalFuel + totalExtras + totalMnt + totalDriverPay;
       const netProfit = totalRevenue - totalCost;
       const marginPct = totalRevenue > 0 ? ((netProfit / totalRevenue) * 100) : 0;
 
@@ -3018,10 +3237,35 @@
       document.getElementById('kpi-pedagio-sub').textContent = `Reemb. Shopee: ${formatBRL(totalTollReimb)}`;
       document.getElementById('kpi-custo-pct').textContent = `Custo/pct: ${formatBRL(totalPkgs > 0 ? totalCost / totalPkgs : 0)}`;
 
+      document.getElementById('kpi-diarias').textContent = formatBRL(totalDriverPay);
+      document.getElementById('kpi-diarias-sub').textContent = `${driverPayExps.length} acerto(s)${totalDriverPaidPkgs > 0 ? ` · ${totalDriverPaidPkgs} pcts` : ''}`;
+
+      const breakdownEl = document.getElementById('driverPayoutBreakdown');
+      if (driverPayExps.length > 0) {
+        const byDriver = {};
+        driverPayExps.forEach(e => {
+          const name = e.driverName || e.authorName || 'Motorista';
+          if (!byDriver[name]) byDriver[name] = { total: 0, count: 0, pkgs: 0 };
+          byDriver[name].total += e.amount;
+          byDriver[name].count += 1;
+          byDriver[name].pkgs += (Number(e.drvPkgCount) || 0);
+        });
+        breakdownEl.style.display = 'block';
+        breakdownEl.innerHTML = Object.entries(byDriver).map(([name, info]) => `
+          <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.78rem; padding:3px 0;">
+            <span><strong>${name}</strong> (${info.count}x${info.pkgs > 0 ? ` · ${info.pkgs} pcts` : ''})</span>
+            <strong class="tabular" style="color:#c4b5fd;">${formatBRL(info.total)}</strong>
+          </div>
+        `).join('');
+      } else {
+        breakdownEl.style.display = 'none';
+      }
+
       const cats = [
         { label: 'Combustível', val: totalFuel, color: '#f97316' },
-        { label: 'Pedágios', val: totalToll, color: '#3b82f6' },
+        { label: 'Diárias Motoristas', val: totalDriverPay, color: '#8b5cf6' },
         { label: 'Manutenções', val: totalMnt, color: '#f59e0b' },
+        { label: 'Pedágio Extra', val: totalToll, color: '#3b82f6' },
         { label: 'Outros Diários', val: totalOtherExp, color: '#10b981' }
       ];
       const svg = document.getElementById('donutSvg');
@@ -3104,13 +3348,21 @@
             receiptKey: f.receiptPhoto ? 'fuel_' + f.id : null
           };
         }),
-        ...pExps.map(e => ({
-          id: e.id, col: 'expenses', date: e.date, createdDate: e.createdDate || e.date,
-          title: e.category,
-          tags: `<span class="tag tag-blue tabular">- ${formatBRL(e.amount)}</span>`,
-          sub: `${e.note || 'Despesa operacional'} · ${e.authorName}`,
-          editable: false
-        })),
+        ...pExps.map(e => {
+          const isDrv = e.isDriverPay || e.category === 'Diária / Pagamento Motorista';
+          const drvDetail = isDrv
+            ? `${e.driverName || 'Motorista'} (${e.payModel === 'pacote' ? `${e.drvPkgCount} pcts × ${formatBRL(e.drvPkgRate)}` : 'Diária fixa'})`
+            : (e.note || 'Despesa operacional');
+          return {
+            id: e.id, col: 'expenses', date: e.date, createdDate: e.createdDate || e.date,
+            title: isDrv ? `Diária: ${e.driverName || 'Motorista'}` : e.category,
+            tags: isDrv
+              ? `<span class="tag tabular" style="background:rgba(139,92,246,0.18); color:#c4b5fd;">- ${formatBRL(e.amount)}</span>`
+              : `<span class="tag tag-blue tabular">- ${formatBRL(e.amount)}</span>`,
+            sub: `${drvDetail}${isDrv && e.note ? ' · ' + e.note : ''} · Lançado por ${e.authorName}`,
+            editable: false
+          };
+        }),
         ...pMnts.map(m => {
           if (m.receiptPhoto) receiptRegistry['mnt_' + m.id] = m.receiptPhoto;
           const odoStr = ((m.odometer || '') !== null && (m.odometer || '') !== undefined && !isNaN((m.odometer || ''))) ? `Hodômetro: ${(m.odometer || '')} km · ` : '';
@@ -3231,6 +3483,8 @@
       document.getElementById('firebaseUrlInput').value = localStorage.getItem(CLOUD_URL_KEY) || '';
 
       const today = getTodayISO();
+      populateWeekFilterOptions(loadCompanyDB(s.companyCode));
+      toggleExpenseMode();
       document.getElementById('monthFilter').value = getCurrentMonthISO();
       document.getElementById('dateStart').value = today.slice(0, 8) + '01';
       document.getElementById('dateEnd').value = today;
